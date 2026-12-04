@@ -22,7 +22,7 @@ __export(main_exports, {
   default: () => ActionLogPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian4 = require("obsidian");
+var import_obsidian5 = require("obsidian");
 
 // src/log-service.ts
 var import_obsidian = require("obsidian");
@@ -192,9 +192,9 @@ function sanitizeSubject(name) {
 }
 
 // src/log-path.ts
-var DEFAULT_LOG_FOLDER = "memos";
+var DEFAULT_LOG_FOLDER = "";
 function normalizeLogFolder(folder) {
-  return folder.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_LOG_FOLDER;
+  return folder.trim().replace(/^\/+|\/+$/g, "");
 }
 function buildLogFileName(subject, date, kind) {
   if (kind === "day") {
@@ -204,7 +204,8 @@ function buildLogFileName(subject, date, kind) {
 }
 function buildLogPath(subject, date, kind, folder = DEFAULT_LOG_FOLDER) {
   const root = normalizeLogFolder(folder);
-  return `${root}/${buildLogFileName(subject, date, kind)}`;
+  const name = buildLogFileName(subject, date, kind);
+  return root ? `${root}/${name}` : name;
 }
 
 // src/local-ymd.ts
@@ -259,22 +260,29 @@ var LogService = class {
   }
   async ensureLogFolder() {
     const folder = this.folder();
-    const existing = this.app.vault.getAbstractFileByPath(folder);
-    if (existing instanceof import_obsidian.TFolder) return folder;
-    if (existing) {
-      throw new Error(`Action Log: "${folder}" exists but is not a folder`);
+    const parts = folder.split("/").filter((p) => p.length > 0);
+    let acc = "";
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : part;
+      const existing = this.app.vault.getAbstractFileByPath(acc);
+      if (existing instanceof import_obsidian.TFolder) continue;
+      if (existing) {
+        throw new Error(`Action Log: "${acc}" exists but is not a folder`);
+      }
+      await this.app.vault.createFolder(acc);
     }
-    await this.app.vault.createFolder(folder);
     return folder;
   }
   async listEntries(config, hostPath, hostTitle) {
     const project = resolveEffectiveProject(config, hostTitle);
     const baseDate = resolveBaseDate(hostPath, hostTitle, localYmd());
     const collected = [];
-    const prefix = `${this.folder()}/`;
-    const files = this.app.vault.getMarkdownFiles().filter(
-      (f) => f.path.startsWith(prefix) && f.basename.startsWith("LOG-")
-    );
+    const folder = this.folder();
+    const files = this.app.vault.getMarkdownFiles().filter((f) => {
+      if (!f.basename.startsWith("LOG-")) return false;
+      if (!folder) return !f.path.includes("/");
+      return f.path.startsWith(`${folder}/`);
+    });
     for (const file of files) {
       const cache = this.app.metadataCache.getFileCache(file);
       const fm = cache?.frontmatter;
@@ -377,8 +385,11 @@ function parseActionLogConfig(source) {
 
 // src/settings.ts
 var DEFAULT_SETTINGS = {
-  logFolder: "memos"
+  logFolder: ""
 };
+
+// ui/render-block.ts
+var import_obsidian3 = require("obsidian");
 
 // ui/subject-suggest.ts
 var import_obsidian2 = require("obsidian");
@@ -444,46 +455,60 @@ async function renderActionLogBlock(args) {
 }
 async function onRecordClick(opts) {
   const { effective, baseDate, hostFile, service, app, el, args } = opts;
-  if (effective === "all") {
-    const subjects = service.listProjectSubjects();
-    new SubjectSuggestModal(app, subjects, (picked) => {
-      void (async () => {
-        if (picked === DAY_ACTION_LABEL) {
-          await service.record({
-            subject: baseDate,
-            kind: "day",
-            baseDate,
-            hostFile: hostFile ?? void 0
-          });
-        } else {
-          await service.record({
-            subject: picked,
-            kind: "project",
-            baseDate,
-            hostFile: hostFile ?? void 0
-          });
-        }
-        el.empty();
-        await renderActionLogBlock(args);
-      })();
-    }).open();
-    return;
+  try {
+    if (effective === "all") {
+      const subjects = service.listProjectSubjects();
+      new SubjectSuggestModal(app, subjects, (picked) => {
+        void (async () => {
+          try {
+            if (picked === DAY_ACTION_LABEL) {
+              await service.record({
+                subject: baseDate,
+                kind: "day",
+                baseDate,
+                hostFile: hostFile ?? void 0
+              });
+            } else {
+              await service.record({
+                subject: picked,
+                kind: "project",
+                baseDate,
+                hostFile: hostFile ?? void 0
+              });
+            }
+            el.empty();
+            await renderActionLogBlock(args);
+          } catch (e) {
+            console.error(e);
+            new import_obsidian3.Notice(
+              `Action Log: \u8A18\u9332\u306B\u5931\u6557\u3057\u307E\u3057\u305F\uFF08${e instanceof Error ? e.message : String(e)}\uFF09`
+            );
+          }
+        })();
+      }).open();
+      return;
+    }
+    const subject = effective;
+    const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+    await service.record({
+      subject,
+      kind,
+      baseDate,
+      hostFile: hostFile ?? void 0
+    });
+    el.empty();
+    await renderActionLogBlock(args);
+  } catch (e) {
+    console.error(e);
+    new import_obsidian3.Notice(
+      `Action Log: \u8A18\u9332\u306B\u5931\u6557\u3057\u307E\u3057\u305F\uFF08${e instanceof Error ? e.message : String(e)}\uFF09`
+    );
   }
-  const subject = effective;
-  const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-  await service.record({
-    subject,
-    kind,
-    baseDate,
-    hostFile: hostFile ?? void 0
-  });
-  el.empty();
-  await renderActionLogBlock(args);
 }
 
 // ui/settings-tab.ts
-var import_obsidian3 = require("obsidian");
-var ActionLogSettingTab = class extends import_obsidian3.PluginSettingTab {
+var import_obsidian4 = require("obsidian");
+var ActionLogSettingTab = class extends import_obsidian4.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -492,10 +517,10 @@ var ActionLogSettingTab = class extends import_obsidian3.PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("h2", { text: "Action Log" });
-    new import_obsidian3.Setting(containerEl).setName("\u30ED\u30B0\u30D5\u30A9\u30EB\u30C0").setDesc(
-      "\u30ED\u30B0\u30CE\u30FC\u30C8\u3092\u7F6E\u304F Vault \u5185\u30D5\u30A9\u30EB\u30C0\uFF08\u76F8\u5BFE\u30D1\u30B9\uFF09\u3002\u7A7A\u306B\u3059\u308B\u3068 memos\u3002"
+    new import_obsidian4.Setting(containerEl).setName("\u30ED\u30B0\u30D5\u30A9\u30EB\u30C0").setDesc(
+      "\u30ED\u30B0\u30CE\u30FC\u30C8\u3092\u7F6E\u304F Vault \u5185\u30D5\u30A9\u30EB\u30C0\uFF08\u76F8\u5BFE\u30D1\u30B9\uFF09\u3002\u7A7A\u306B\u3059\u308B\u3068 Vault \u76F4\u4E0B\u3002"
     ).addText(
-      (text) => text.setPlaceholder(DEFAULT_SETTINGS.logFolder).setValue(this.plugin.settings.logFolder).onChange(async (value) => {
+      (text) => text.setPlaceholder("\uFF08Vault \u76F4\u4E0B\uFF09").setValue(this.plugin.settings.logFolder).onChange(async (value) => {
         this.plugin.settings.logFolder = value;
         await this.plugin.saveSettings();
       })
@@ -504,7 +529,7 @@ var ActionLogSettingTab = class extends import_obsidian3.PluginSettingTab {
 };
 
 // main.ts
-var ActionLogPlugin = class extends import_obsidian4.Plugin {
+var ActionLogPlugin = class extends import_obsidian5.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -513,18 +538,23 @@ var ActionLogPlugin = class extends import_obsidian4.Plugin {
     await this.loadSettings();
     this.service = new LogService(this.app, () => this.settings.logFolder);
     this.addSettingTab(new ActionLogSettingTab(this.app, this));
+    try {
+      await this.service.ensureLogFolder();
+    } catch (e) {
+      console.error("Action Log: failed to ensure log folder", e);
+    }
     this.registerMarkdownCodeBlockProcessor(
       "action-log",
       async (source, el, ctx) => {
         const config = parseActionLogConfig(source);
         const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
-        const hostTitle = file instanceof import_obsidian4.TFile ? file.basename : ctx.sourcePath.split("/").pop()?.replace(/\.md$/, "") ?? "";
+        const hostTitle = file instanceof import_obsidian5.TFile ? file.basename : ctx.sourcePath.split("/").pop()?.replace(/\.md$/, "") ?? "";
         await renderActionLogBlock({
           el,
           config,
           hostPath: ctx.sourcePath,
           hostTitle,
-          hostFile: file instanceof import_obsidian4.TFile ? file : null,
+          hostFile: file instanceof import_obsidian5.TFile ? file : null,
           today: localYmd(),
           service: this.service,
           app: this.app

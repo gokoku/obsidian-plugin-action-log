@@ -1,4 +1,4 @@
-import type { App, TFile } from "obsidian";
+import { Notice, type App, type TFile } from "obsidian";
 import type { LogService } from "../src/log-service";
 import {
   isDaySubject,
@@ -79,40 +79,54 @@ async function onRecordClick(opts: {
 }): Promise<void> {
   const { effective, baseDate, hostFile, service, app, el, args } = opts;
 
-  if (effective === "all") {
-    const subjects = service.listProjectSubjects();
-    new SubjectSuggestModal(app, subjects, (picked) => {
-      void (async () => {
-        if (picked === DAY_ACTION_LABEL) {
-          await service.record({
-            subject: baseDate,
-            kind: "day",
-            baseDate,
-            hostFile: hostFile ?? undefined,
-          });
-        } else {
-          await service.record({
-            subject: picked,
-            kind: "project",
-            baseDate,
-            hostFile: hostFile ?? undefined,
-          });
-        }
-        el.empty();
-        await renderActionLogBlock(args);
-      })();
-    }).open();
-    return;
-  }
+  try {
+    if (effective === "all") {
+      const subjects = service.listProjectSubjects();
+      new SubjectSuggestModal(app, subjects, (picked) => {
+        void (async () => {
+          try {
+            if (picked === DAY_ACTION_LABEL) {
+              await service.record({
+                subject: baseDate,
+                kind: "day",
+                baseDate,
+                hostFile: hostFile ?? undefined,
+              });
+            } else {
+              await service.record({
+                subject: picked,
+                kind: "project",
+                baseDate,
+                hostFile: hostFile ?? undefined,
+              });
+            }
+            el.empty();
+            await renderActionLogBlock(args);
+          } catch (e) {
+            console.error(e);
+            new Notice(
+              `Action Log: 記録に失敗しました（${e instanceof Error ? e.message : String(e)}）`
+            );
+          }
+        })();
+      }).open();
+      return;
+    }
 
-  const subject = effective;
-  const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-  await service.record({
-    subject,
-    kind,
-    baseDate,
-    hostFile: hostFile ?? undefined,
-  });
-  el.empty();
-  await renderActionLogBlock(args);
+    const subject = effective;
+    const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+    await service.record({
+      subject,
+      kind,
+      baseDate,
+      hostFile: hostFile ?? undefined,
+    });
+    el.empty();
+    await renderActionLogBlock(args);
+  } catch (e) {
+    console.error(e);
+    new Notice(
+      `Action Log: 記録に失敗しました（${e instanceof Error ? e.message : String(e)}）`
+    );
+  }
 }

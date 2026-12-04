@@ -1,6 +1,5 @@
 import { App, PluginSettingTab, Setting } from "obsidian";
 import type ActionLogPlugin from "../main";
-import { DEFAULT_SETTINGS } from "../src/settings";
 
 export class ActionLogSettingTab extends PluginSettingTab {
   plugin: ActionLogPlugin;
@@ -18,11 +17,11 @@ export class ActionLogSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("ログフォルダ")
       .setDesc(
-        "ログノートを置く Vault 内フォルダ（相対パス）。空にすると memos。"
+        "ログノートを置く Vault 内フォルダ（相対パス）。空にすると Vault 直下。"
       )
       .addText((text) =>
         text
-          .setPlaceholder(DEFAULT_SETTINGS.logFolder)
+          .setPlaceholder("（Vault 直下）")
           .setValue(this.plugin.settings.logFolder)
           .onChange(async (value) => {
             this.plugin.settings.logFolder = value;

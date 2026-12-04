@@ -17,6 +17,12 @@ export default class ActionLogPlugin extends Plugin {
     await this.loadSettings();
     this.service = new LogService(this.app, () => this.settings.logFolder);
     this.addSettingTab(new ActionLogSettingTab(this.app, this));
+    // 設定でフォルダを指定している場合のみ、無ければ起動時に用意する
+    try {
+      await this.service.ensureLogFolder();
+    } catch (e) {
+      console.error("Action Log: failed to ensure log folder", e);
+    }
 
     this.registerMarkdownCodeBlockProcessor(
       "action-log",

@@ -46,12 +46,17 @@ export class LogService {
 
   async ensureLogFolder(): Promise<string> {
     const folder = this.folder();
-    const existing = this.app.vault.getAbstractFileByPath(folder);
-    if (existing instanceof TFolder) return folder;
-    if (existing) {
-      throw new Error(`Action Log: "${folder}" exists but is not a folder`);
+    const parts = folder.split("/").filter((p) => p.length > 0);
+    let acc = "";
+    for (const part of parts) {
+      acc = acc ? `${acc}/${part}` : part;
+      const existing = this.app.vault.getAbstractFileByPath(acc);
+      if (existing instanceof TFolder) continue;
+      if (existing) {
+        throw new Error(`Action Log: "${acc}" exists but is not a folder`);
+      }
+      await this.app.vault.createFolder(acc);
     }
-    await this.app.vault.createFolder(folder);
     return folder;
   }
 
@@ -63,13 +68,13 @@ export class LogService {
     const project = resolveEffectiveProject(config, hostTitle);
     const baseDate = resolveBaseDate(hostPath, hostTitle, localYmd());
     const collected: LogEntry[] = [];
-    const prefix = `${this.folder()}/`;
+    const folder = this.folder();
 
-    const files = this.app.vault
-      .getMarkdownFiles()
-      .filter(
-        (f) => f.path.startsWith(prefix) && f.basename.startsWith("LOG-")
-      );
+    const files = this.app.vault.getMarkdownFiles().filter((f) => {
+      if (!f.basename.startsWith("LOG-")) return false;
+      if (!folder) return !f.path.includes("/");
+      return f.path.startsWith(`${folder}/`);
+    });
 
     for (const file of files) {
       const cache = this.app.metadataCache.getFileCache(file);

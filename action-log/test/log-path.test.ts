@@ -27,8 +27,8 @@ describe("buildLogFileName", () => {
 });
 
 describe("DEFAULT_LOG_FOLDER", () => {
-  it("is memos", () => {
-    expect(DEFAULT_LOG_FOLDER).toBe("memos");
+  it("is vault root (empty string)", () => {
+    expect(DEFAULT_LOG_FOLDER).toBe("");
   });
 });
 
@@ -37,15 +37,18 @@ describe("normalizeLogFolder", () => {
     expect(normalizeLogFolder("  logs/daily/  ")).toBe("logs/daily");
   });
 
-  it("falls back to default when empty", () => {
-    expect(normalizeLogFolder("   ")).toBe("memos");
+  it("keeps empty as vault root", () => {
+    expect(normalizeLogFolder("   ")).toBe("");
   });
 });
 
 describe("buildLogPath", () => {
-  it("uses default folder when omitted", () => {
+  it("uses vault root when folder omitted or empty", () => {
     expect(buildLogPath("X", "2026-12-04", "project")).toBe(
-      "memos/LOG-X-2026-12-04.md"
+      "LOG-X-2026-12-04.md"
+    );
+    expect(buildLogPath("X", "2026-12-04", "project", "")).toBe(
+      "LOG-X-2026-12-04.md"
     );
   });
 

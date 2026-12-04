@@ -1,14 +1,11 @@
 import { sanitizeSubject } from "./sanitize";
 import type { ActionLogKind } from "./types";
 
-/** 設定未指定時の既定フォルダ */
-export const DEFAULT_LOG_FOLDER = "memos";
-
-/** @deprecated 互換用。新規コードは DEFAULT_LOG_FOLDER / 設定値を使う */
-export const LOG_FOLDER = DEFAULT_LOG_FOLDER;
+/** 設定未指定時の既定フォルダ。空文字 = Vault 直下 */
+export const DEFAULT_LOG_FOLDER = "";
 
 export function normalizeLogFolder(folder: string): string {
-  return folder.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_LOG_FOLDER;
+  return folder.trim().replace(/^\/+|\/+$/g, "");
 }
 
 export function buildLogFileName(
@@ -29,5 +26,6 @@ export function buildLogPath(
   folder: string = DEFAULT_LOG_FOLDER
 ): string {
   const root = normalizeLogFolder(folder);
-  return `${root}/${buildLogFileName(subject, date, kind)}`;
+  const name = buildLogFileName(subject, date, kind);
+  return root ? `${root}/${name}` : name;
 }
