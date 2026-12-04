@@ -29,13 +29,18 @@ var import_obsidian = require("obsidian");
 
 // src/append-heading.ts
 function appendActionHeading(body, time) {
-  const normalized = body.endsWith("\n") ? body : body + "\n";
-  const prefix = normalized.endsWith("\n\n") ? normalized : normalized + "\n";
-  const heading = `## ${time}
+  let prefix = body.endsWith("\n") ? body : body + "\n";
+  if (!prefix.endsWith("\n\n")) {
+    prefix += "\n";
+  }
+  const block = `
+---
+## ${time}
 
 `;
-  const next = prefix + heading;
-  const headingLine = next.split("\n").length - 3;
+  const next = prefix + block;
+  const hrLine = prefix.split("\n").length - 1;
+  const headingLine = hrLine + 2;
   return { body: next, headingLine };
 }
 

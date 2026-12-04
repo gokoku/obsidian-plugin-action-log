@@ -2,17 +2,24 @@ import { describe, expect, it } from "vitest";
 import { appendActionHeading } from "../src/append-heading";
 
 describe("appendActionHeading", () => {
-  it("appends heading and blank line to empty-ish body", () => {
+  it("puts a blank line before --- then ## time", () => {
     const body = `---
 log-date: 2026-12-04
 log-subject: 2026-12-04
 ---
 `;
     const result = appendActionHeading(body, "11:21");
-    expect(result.body).toBe(`${body}\n## 11:21\n\n`);
-    // body 末尾が単一 \n のとき実装は空行を1つ足してから見出しを付けるため、
-    // 0-based headingLine は 5（当初の期待 4 から実測に合わせて修正）
-    expect(result.headingLine).toBe(5);
+    expect(result.body).toBe(`${body}\n\n---\n## 11:21\n\n`);
+    const lines = result.body.split("\n");
+    expect(lines[result.headingLine]).toBe("## 11:21");
+    expect(lines[result.headingLine - 1]).toBe("---");
+  });
+
+  it("does not let previous text sit on the same line as ---", () => {
+    const body = "hello";
+    const result = appendActionHeading(body, "09:00");
+    expect(result.body).toBe("hello\n\n\n---\n## 09:00\n\n");
+    expect(result.body.split("\n")[result.headingLine]).toBe("## 09:00");
   });
 
   it("does not strip existing content", () => {
@@ -26,7 +33,8 @@ log-project: "[[X]]"
 hello
 `;
     const result = appendActionHeading(body, "11:00");
-    expect(result.body.endsWith("## 11:00\n\n")).toBe(true);
+    expect(result.body.endsWith("\n---\n## 11:00\n\n")).toBe(true);
     expect(result.body).toContain("## 10:00\nhello");
+    expect(result.body.split("\n")[result.headingLine]).toBe("## 11:00");
   });
 });
