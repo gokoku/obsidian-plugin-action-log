@@ -63,7 +63,16 @@ npm run build    # main.js を更新
 npm run dev      # watch ビルド
 ```
 
-`.obsidian/plugins/action-log` は `../../action-log` へのシンボリックリンクです。[Hot Reload](https://github.com/pjeby/hot-reload) を有効にすると、`main.js` / `styles.css` 保存後に自動再読み込みされます。
+`.obsidian/plugins/action-log` は `../../action-log` へのシンボリックリンクが無かったら作ります。
+
+```
+cd .obsidian/plugin
+ln -s ../../action-log action-log
+```
+
+
+
+[Hot Reload](https://github.com/pjeby/hot-reload) を有効にすると、`main.js` / `styles.css` 保存後に自動再読み込みされます。
 
 問題なければ変更をコミットします。本番 Vault へはビルド後の3ファイルをコピーします。
 
