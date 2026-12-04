@@ -15,7 +15,7 @@ npm run dev
 
 ## 設定
 
-Obsidian の **設定 → Action Log → ログフォルダ** で置き場を変えられます（既定は Vault 直下。空欄のまま）。
+Obsidian の **設定 → Action Log → ログフォルダ** で置き場を変えられます（既定は Vault 直下＝空欄）。本番 Vault では `logs` を推奨します。
 
 ## 構成
 
