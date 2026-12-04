@@ -1,4 +1,4 @@
-import { Notice, type App, type TFile } from "obsidian";
+import { Notice, setIcon, type App, type TFile } from "obsidian";
 import type { LogService } from "../src/log-service";
 import {
   isDaySubject,
@@ -31,7 +31,11 @@ export async function renderActionLogBlock(
   const block = el.createDiv({ cls: "action-log-block" });
   const header = block.createDiv({ cls: "action-log-header" });
   header.createDiv({ cls: "action-log-title", text: config.title });
-  const button = header.createEl("button", { text: "記録" });
+  const button = header.createEl("button", {
+    cls: "action-log-record",
+    attr: { "aria-label": "記録", title: "記録" },
+  });
+  setIcon(button, "play");
 
   const entries = await service.listEntries(config, hostPath, hostTitle);
 

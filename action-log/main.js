@@ -435,7 +435,11 @@ async function renderActionLogBlock(args) {
   const block = el.createDiv({ cls: "action-log-block" });
   const header = block.createDiv({ cls: "action-log-header" });
   header.createDiv({ cls: "action-log-title", text: config.title });
-  const button = header.createEl("button", { text: "\u8A18\u9332" });
+  const button = header.createEl("button", {
+    cls: "action-log-record",
+    attr: { "aria-label": "\u8A18\u9332", title: "\u8A18\u9332" }
+  });
+  (0, import_obsidian3.setIcon)(button, "play");
   const entries = await service.listEntries(config, hostPath, hostTitle);
   if (entries.length === 0) {
     block.createDiv({
