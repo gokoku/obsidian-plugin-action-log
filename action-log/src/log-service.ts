@@ -20,20 +20,6 @@ function localHm(d = new Date()): string {
   ).padStart(2, "0")}`;
 }
 
-function normalizeTag(tag: unknown): string {
-  return String(tag).replace(/^#/, "");
-}
-
-function frontmatterHasProjectTag(
-  frontmatter: Record<string, unknown> | undefined
-): boolean {
-  if (!frontmatter) return false;
-  const raw = frontmatter.tags;
-  if (raw == null) return false;
-  const list = Array.isArray(raw) ? raw : [raw];
-  return list.some((t) => normalizeTag(t) === "project");
-}
-
 export class LogService {
   constructor(
     private app: App,
@@ -113,15 +99,14 @@ export class LogService {
   }): Promise<{ filePath: string; headingLine: number }> {
     const { subject, kind, baseDate, hostFile } = opts;
 
-    if (
-      kind === "project" &&
-      hostFile &&
-      hostFile.path.startsWith("Projects/")
-    ) {
-      const hostContent = await this.app.vault.read(hostFile);
-      const { markdown, changed } = ensureProjectActionLogEmbed(hostContent);
-      if (changed) {
-        await this.app.vault.modify(hostFile, markdown);
+    if (kind === "project") {
+      const subjectNote = this.findNoteByTitle(subject, hostFile);
+      if (subjectNote) {
+        const hostContent = await this.app.vault.read(subjectNote);
+        const { markdown, changed } = ensureProjectActionLogEmbed(hostContent);
+        if (changed) {
+          await this.app.vault.modify(subjectNote, markdown);
+        }
       }
     }
 
@@ -147,21 +132,42 @@ export class LogService {
     return { filePath: path, headingLine };
   }
 
-  listProjectSubjects(): string[] {
-    const direct = this.app.vault.getMarkdownFiles().filter((f) => {
-      const parts = f.path.split("/");
-      return parts.length === 2 && parts[0] === "Projects";
-    });
+  /**
+   * project: all の候補。既存ログの対象名＋今のノート名。
+   * 特別ラベルは使わず、日付ノートならノート名（YYYY-MM-DD）が候補になる。
+   */
+  listKnownSubjects(hostTitle?: string): string[] {
+    const folder = this.folder();
+    const subjects = new Set<string>();
 
-    const withTag = direct.filter((f) => {
-      const fm = this.app.metadataCache.getFileCache(f)?.frontmatter as
-        | Record<string, unknown>
-        | undefined;
-      return frontmatterHasProjectTag(fm);
-    });
+    for (const file of this.app.vault.getMarkdownFiles()) {
+      if (!file.basename.startsWith("LOG-")) continue;
+      if (folder) {
+        if (!file.path.startsWith(`${folder}/`)) continue;
+      } else if (file.path.includes("/")) {
+        continue;
+      }
 
-    const chosen = withTag.length > 0 ? withTag : direct;
-    return chosen.map((f) => f.basename).sort((a, b) => a.localeCompare(b));
+      const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+      const date = toLogDateString(fm?.["log-date"]);
+      const subject = toLogSubjectString(fm?.["log-subject"]);
+      if (date == null || subject == null) continue;
+      subjects.add(subject);
+    }
+
+    if (hostTitle) {
+      subjects.add(hostTitle);
+    }
+
+    return [...subjects].sort((a, b) => a.localeCompare(b));
+  }
+
+  findNoteByTitle(title: string, hostFile?: TFile): TFile | null {
+    if (hostFile && hostFile.basename === title) return hostFile;
+    const matches = this.app.vault
+      .getMarkdownFiles()
+      .filter((f) => f.basename === title && !f.basename.startsWith("LOG-"));
+    return matches[0] ?? null;
   }
 
   async openAtHeading(filePath: string, headingLine: number): Promise<void> {
