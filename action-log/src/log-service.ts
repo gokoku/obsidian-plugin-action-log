@@ -1,11 +1,11 @@
-import { App, MarkdownView, TFile } from "obsidian";
+import { App, MarkdownView, TFile, TFolder } from "obsidian";
 import { appendActionHeading } from "./append-heading";
 import { ensureProjectActionLogEmbed } from "./ensure-embed";
 import { extractEntriesFromMarkdown } from "./extract-entries";
 import { filterAndSortEntries } from "./filter-entries";
 import { toLogDateString, toLogSubjectString } from "./fm-value";
 import { buildLogFrontmatter } from "./frontmatter";
-import { buildLogPath, LOG_FOLDER } from "./log-path";
+import { buildLogPath, normalizeLogFolder } from "./log-path";
 import { localYmd } from "./local-ymd";
 import {
   isDaySubject,
@@ -35,7 +35,25 @@ function frontmatterHasProjectTag(
 }
 
 export class LogService {
-  constructor(private app: App) {}
+  constructor(
+    private app: App,
+    private getLogFolder: () => string
+  ) {}
+
+  private folder(): string {
+    return normalizeLogFolder(this.getLogFolder());
+  }
+
+  async ensureLogFolder(): Promise<string> {
+    const folder = this.folder();
+    const existing = this.app.vault.getAbstractFileByPath(folder);
+    if (existing instanceof TFolder) return folder;
+    if (existing) {
+      throw new Error(`Action Log: "${folder}" exists but is not a folder`);
+    }
+    await this.app.vault.createFolder(folder);
+    return folder;
+  }
 
   async listEntries(
     config: ActionLogConfig,
@@ -45,12 +63,12 @@ export class LogService {
     const project = resolveEffectiveProject(config, hostTitle);
     const baseDate = resolveBaseDate(hostPath, hostTitle, localYmd());
     const collected: LogEntry[] = [];
+    const prefix = `${this.folder()}/`;
 
     const files = this.app.vault
       .getMarkdownFiles()
       .filter(
-        (f) =>
-          f.path.startsWith(`${LOG_FOLDER}/`) && f.basename.startsWith("LOG-")
+        (f) => f.path.startsWith(prefix) && f.basename.startsWith("LOG-")
       );
 
     for (const file of files) {
@@ -102,7 +120,8 @@ export class LogService {
       }
     }
 
-    const path = buildLogPath(subject, baseDate, kind);
+    await this.ensureLogFolder();
+    const path = buildLogPath(subject, baseDate, kind, this.folder());
     const time = localHm();
     const existing = this.app.vault.getAbstractFileByPath(path);
 

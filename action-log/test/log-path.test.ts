@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildLogFileName, LOG_FOLDER } from "../src/log-path";
+import {
+  DEFAULT_LOG_FOLDER,
+  buildLogFileName,
+  buildLogPath,
+  normalizeLogFolder,
+} from "../src/log-path";
 
 describe("buildLogFileName", () => {
   it("builds project log name", () => {
@@ -21,8 +26,32 @@ describe("buildLogFileName", () => {
   });
 });
 
-describe("LOG_FOLDER", () => {
+describe("DEFAULT_LOG_FOLDER", () => {
   it("is memos", () => {
-    expect(LOG_FOLDER).toBe("memos");
+    expect(DEFAULT_LOG_FOLDER).toBe("memos");
+  });
+});
+
+describe("normalizeLogFolder", () => {
+  it("trims slashes and whitespace", () => {
+    expect(normalizeLogFolder("  logs/daily/  ")).toBe("logs/daily");
+  });
+
+  it("falls back to default when empty", () => {
+    expect(normalizeLogFolder("   ")).toBe("memos");
+  });
+});
+
+describe("buildLogPath", () => {
+  it("uses default folder when omitted", () => {
+    expect(buildLogPath("X", "2026-12-04", "project")).toBe(
+      "memos/LOG-X-2026-12-04.md"
+    );
+  });
+
+  it("uses the given folder", () => {
+    expect(buildLogPath("X", "2026-12-04", "project", "action-logs")).toBe(
+      "action-logs/LOG-X-2026-12-04.md"
+    );
   });
 });

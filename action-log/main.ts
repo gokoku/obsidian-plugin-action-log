@@ -2,13 +2,22 @@ import { Plugin, TFile } from "obsidian";
 import { LogService } from "./src/log-service";
 import { localYmd } from "./src/local-ymd";
 import { parseActionLogConfig } from "./src/parse-config";
+import {
+  DEFAULT_SETTINGS,
+  type ActionLogSettings,
+} from "./src/settings";
 import { renderActionLogBlock } from "./ui/render-block";
+import { ActionLogSettingTab } from "./ui/settings-tab";
 
 export default class ActionLogPlugin extends Plugin {
+  settings: ActionLogSettings = { ...DEFAULT_SETTINGS };
   service!: LogService;
 
   async onload() {
-    this.service = new LogService(this.app);
+    await this.loadSettings();
+    this.service = new LogService(this.app, () => this.settings.logFolder);
+    this.addSettingTab(new ActionLogSettingTab(this.app, this));
+
     this.registerMarkdownCodeBlockProcessor(
       "action-log",
       async (source, el, ctx) => {
@@ -30,5 +39,13 @@ export default class ActionLogPlugin extends Plugin {
         });
       }
     );
+  }
+
+  async loadSettings() {
+    this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+  }
+
+  async saveSettings() {
+    await this.saveData(this.settings);
   }
 }
