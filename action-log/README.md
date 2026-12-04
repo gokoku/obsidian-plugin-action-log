@@ -1,0 +1,21 @@
+# Action Log
+
+Obsidian 個人用プラグイン。`action-log` コードブロックでログ一覧と「記録」ボタンを出します。
+
+## 開発
+
+```bash
+npm install
+npm test
+npm run build
+npm run dev
+```
+
+成果物は `main.js` / `manifest.json` / `styles.css`。本番 Vault へはこの3つだけをコピーします。親ディレクトリの README を見てください。
+
+## 構成
+
+- `main.ts` — プラグイン入口
+- `src/` — 純ロジック（パース・抽出・パス・Vault サービス）
+- `ui/` — ブロック描画・対象選択モーダル
+- `test/` — Vitest

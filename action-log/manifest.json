@@ -1,0 +1,9 @@
+{
+  "id": "action-log",
+  "name": "Action Log",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "action-log ブロックでログ一覧と記録ボタンを出す",
+  "author": "gokoku",
+  "isDesktopOnly": false
+}

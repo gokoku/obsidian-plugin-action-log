@@ -1,0 +1,59 @@
+.action-log-block {
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 0.75em 1em;
+  margin: 0.5em 0;
+}
+
+.action-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75em;
+  margin-bottom: 0.5em;
+}
+
+.action-log-title {
+  font-weight: 600;
+}
+
+.action-log-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.action-log-row {
+  display: flex;
+  gap: 0.75em;
+  padding: 0.25em 0;
+  cursor: pointer;
+}
+
+.action-log-row:hover {
+  background: var(--background-modifier-hover);
+}
+
+.action-log-time {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.action-log-subject {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.action-log-preview {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-log-empty {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}
