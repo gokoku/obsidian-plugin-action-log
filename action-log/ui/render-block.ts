@@ -6,7 +6,7 @@ import {
   resolveEffectiveProject,
 } from "../src/resolve-subject";
 import type { ActionLogConfig } from "../src/types";
-import { DAY_ACTION_LABEL, SubjectSuggestModal } from "./subject-suggest";
+import { SubjectSuggestModal } from "./subject-suggest";
 
 export interface RenderActionLogBlockArgs {
   el: HTMLElement;
@@ -25,7 +25,7 @@ export async function renderActionLogBlock(
   const { el, config, hostPath, hostTitle, hostFile, today, service, app } =
     args;
 
-  const effective = resolveEffectiveProject(config, hostTitle);
+  const listFilter = resolveEffectiveProject(config, hostTitle);
   const baseDate = resolveBaseDate(hostPath, hostTitle, today);
 
   const block = el.createDiv({ cls: "action-log-block" });
@@ -45,7 +45,7 @@ export async function renderActionLogBlock(
     for (const entry of entries) {
       const row = list.createEl("li", { cls: "action-log-row" });
       row.createSpan({ cls: "action-log-time", text: entry.time });
-      if (effective === "all") {
+      if (listFilter === "all") {
         row.createSpan({ cls: "action-log-subject", text: entry.subject });
       }
       row.createSpan({ cls: "action-log-preview", text: entry.preview });
@@ -57,7 +57,8 @@ export async function renderActionLogBlock(
 
   button.addEventListener("click", () => {
     void onRecordClick({
-      effective,
+      listFilter,
+      hostTitle,
       baseDate,
       hostFile,
       service,
@@ -69,7 +70,8 @@ export async function renderActionLogBlock(
 }
 
 async function onRecordClick(opts: {
-  effective: string | "all";
+  listFilter: string | "all";
+  hostTitle: string;
   baseDate: string;
   hostFile: TFile | null;
   service: LogService;
@@ -77,56 +79,96 @@ async function onRecordClick(opts: {
   el: HTMLElement;
   args: RenderActionLogBlockArgs;
 }): Promise<void> {
-  const { effective, baseDate, hostFile, service, app, el, args } = opts;
+  const {
+    listFilter,
+    hostTitle,
+    baseDate,
+    hostFile,
+    service,
+    app,
+    el,
+    args,
+  } = opts;
 
   try {
-    if (effective === "all") {
-      const subjects = service.listProjectSubjects();
-      new SubjectSuggestModal(app, subjects, (picked) => {
-        void (async () => {
-          try {
-            if (picked === DAY_ACTION_LABEL) {
-              await service.record({
-                subject: baseDate,
-                kind: "day",
-                baseDate,
-                hostFile: hostFile ?? undefined,
-              });
-            } else {
-              await service.record({
-                subject: picked,
-                kind: "project",
-                baseDate,
-                hostFile: hostFile ?? undefined,
-              });
-            }
-            el.empty();
-            await renderActionLogBlock(args);
-          } catch (e) {
-            console.error(e);
-            new Notice(
-              `Action Log: 記録に失敗しました（${e instanceof Error ? e.message : String(e)}）`
-            );
-          }
-        })();
-      }).open();
+    if (listFilter !== "all") {
+      const subject = listFilter;
+      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+      await recordAndRefresh({
+        service,
+        subject,
+        kind,
+        baseDate,
+        hostFile,
+        el,
+        args,
+      });
       return;
     }
 
-    const subject = effective;
-    const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-    await service.record({
-      subject,
-      kind,
-      baseDate,
-      hostFile: hostFile ?? undefined,
-    });
-    el.empty();
-    await renderActionLogBlock(args);
+    // all: ノート名（既存ログの対象＋今のノート）から選ぶ
+    const subjects = service.listKnownSubjects(hostTitle);
+    if (subjects.length === 1) {
+      const subject = subjects[0];
+      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+      await recordAndRefresh({
+        service,
+        subject,
+        kind,
+        baseDate,
+        hostFile,
+        el,
+        args,
+      });
+      return;
+    }
+
+    new SubjectSuggestModal(app, subjects, (picked) => {
+      void (async () => {
+        try {
+          const kind = isDaySubject(picked, baseDate) ? "day" : "project";
+          await recordAndRefresh({
+            service,
+            subject: picked,
+            kind,
+            baseDate,
+            hostFile,
+            el,
+            args,
+          });
+        } catch (e) {
+          notifyRecordError(e);
+        }
+      })();
+    }).open();
   } catch (e) {
-    console.error(e);
-    new Notice(
-      `Action Log: 記録に失敗しました（${e instanceof Error ? e.message : String(e)}）`
-    );
+    notifyRecordError(e);
   }
+}
+
+async function recordAndRefresh(opts: {
+  service: LogService;
+  subject: string;
+  kind: "day" | "project";
+  baseDate: string;
+  hostFile: TFile | null;
+  el: HTMLElement;
+  args: RenderActionLogBlockArgs;
+}): Promise<void> {
+  const { service, subject, kind, baseDate, hostFile, el, args } = opts;
+  await service.record({
+    subject,
+    kind,
+    baseDate,
+    hostFile: hostFile ?? undefined,
+  });
+  el.empty();
+  await renderActionLogBlock(args);
+}
+
+function notifyRecordError(e: unknown): void {
+  console.error(e);
+  new Notice(
+    `Action Log: 記録に失敗しました（${e instanceof Error ? e.message : String(e)}）`
+  );
 }

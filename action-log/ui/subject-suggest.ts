@@ -1,7 +1,6 @@
 import { App, FuzzySuggestModal } from "obsidian";
 
-export const DAY_ACTION_LABEL = "その日の行動";
-
+/** 既存の対象＋今のノート名だけ。特別ラベルは使わない。 */
 export class SubjectSuggestModal extends FuzzySuggestModal<string> {
   constructor(
     app: App,
@@ -13,7 +12,7 @@ export class SubjectSuggestModal extends FuzzySuggestModal<string> {
   }
 
   getItems(): string[] {
-    return [...this.subjects, DAY_ACTION_LABEL];
+    return this.subjects;
   }
 
   getItemText(item: string): string {
