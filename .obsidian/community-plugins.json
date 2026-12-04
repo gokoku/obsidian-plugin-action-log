@@ -1,5 +1,5 @@
 [
-  "action-log",
   "hot-reload",
-  "calendar"
+  "calendar",
+  "action-log"
 ]
