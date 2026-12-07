@@ -8,7 +8,6 @@ import {
   resolveEffectiveProject,
 } from "../src/resolve-subject";
 import type { ActionLogConfig } from "../src/types";
-import { SubjectSuggestModal } from "./subject-suggest";
 
 export interface RenderActionLogBlockArgs {
   el: HTMLElement;
@@ -24,8 +23,7 @@ export interface RenderActionLogBlockArgs {
 export async function renderActionLogBlock(
   args: RenderActionLogBlockArgs
 ): Promise<void> {
-  const { el, config, hostPath, hostTitle, hostFile, today, service, app } =
-    args;
+  const { el, config, hostPath, hostTitle, hostFile, today, service } = args;
 
   const listFilter = resolveEffectiveProject(config, hostTitle);
   const baseDate = resolveBaseDate(hostPath, hostTitle, today);
@@ -76,7 +74,6 @@ export async function renderActionLogBlock(
       baseDate,
       hostFile,
       service,
-      app,
       el,
       args,
     });
@@ -89,72 +86,25 @@ async function onRecordClick(opts: {
   baseDate: string;
   hostFile: TFile | null;
   service: LogService;
-  app: App;
   el: HTMLElement;
   args: RenderActionLogBlockArgs;
 }): Promise<void> {
-  const {
-    listFilter,
-    hostTitle,
-    baseDate,
-    hostFile,
-    service,
-    app,
-    el,
-    args,
-  } = opts;
+  const { listFilter, hostTitle, baseDate, hostFile, service, el, args } =
+    opts;
 
   try {
-    if (listFilter !== "all") {
-      const subject = listFilter;
-      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-      await recordAndRefresh({
-        service,
-        subject,
-        kind,
-        baseDate,
-        hostFile,
-        el,
-        args,
-      });
-      return;
-    }
-
-    // all: ノート名（既存ログの対象＋今のノート）から選ぶ
-    const subjects = service.listKnownSubjects(hostTitle);
-    if (subjects.length === 1) {
-      const subject = subjects[0];
-      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-      await recordAndRefresh({
-        service,
-        subject,
-        kind,
-        baseDate,
-        hostFile,
-        el,
-        args,
-      });
-      return;
-    }
-
-    new SubjectSuggestModal(app, subjects, (picked) => {
-      void (async () => {
-        try {
-          const kind = isDaySubject(picked, baseDate) ? "day" : "project";
-          await recordAndRefresh({
-            service,
-            subject: picked,
-            kind,
-            baseDate,
-            hostFile,
-            el,
-            args,
-          });
-        } catch (e) {
-          notifyRecordError(e);
-        }
-      })();
-    }).open();
+    // all でも記録先は常に今のノート自身（対象選択ダイアログは出さない）
+    const subject = listFilter === "all" ? hostTitle : listFilter;
+    const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+    await recordAndRefresh({
+      service,
+      subject,
+      kind,
+      baseDate,
+      hostFile,
+      el,
+      args,
+    });
   } catch (e) {
     notifyRecordError(e);
   }

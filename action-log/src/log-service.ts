@@ -132,36 +132,6 @@ export class LogService {
     return { filePath: path, headingLine };
   }
 
-  /**
-   * project: all の候補。既存ログの対象名＋今のノート名。
-   * 特別ラベルは使わず、日付ノートならノート名（YYYY-MM-DD）が候補になる。
-   */
-  listKnownSubjects(hostTitle?: string): string[] {
-    const folder = this.folder();
-    const subjects = new Set<string>();
-
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      if (!file.basename.startsWith("LOG-")) continue;
-      if (folder) {
-        if (!file.path.startsWith(`${folder}/`)) continue;
-      } else if (file.path.includes("/")) {
-        continue;
-      }
-
-      const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-      const date = toLogDateString(fm?.["log-date"]);
-      const subject = toLogSubjectString(fm?.["log-subject"]);
-      if (date == null || subject == null) continue;
-      subjects.add(subject);
-    }
-
-    if (hostTitle) {
-      subjects.add(hostTitle);
-    }
-
-    return [...subjects].sort((a, b) => a.localeCompare(b));
-  }
-
   findNoteByTitle(title: string, hostFile?: TFile): TFile | null {
     if (hostFile && hostFile.basename === title) return hostFile;
     const matches = this.app.vault

@@ -22,7 +22,7 @@ __export(main_exports, {
   default: () => ActionLogPlugin
 });
 module.exports = __toCommonJS(main_exports);
-var import_obsidian5 = require("obsidian");
+var import_obsidian4 = require("obsidian");
 
 // src/log-service.ts
 var import_obsidian = require("obsidian");
@@ -333,31 +333,6 @@ var LogService = class {
     await this.openAtHeading(path, headingLine);
     return { filePath: path, headingLine };
   }
-  /**
-   * project: all の候補。既存ログの対象名＋今のノート名。
-   * 特別ラベルは使わず、日付ノートならノート名（YYYY-MM-DD）が候補になる。
-   */
-  listKnownSubjects(hostTitle) {
-    const folder = this.folder();
-    const subjects = /* @__PURE__ */ new Set();
-    for (const file of this.app.vault.getMarkdownFiles()) {
-      if (!file.basename.startsWith("LOG-")) continue;
-      if (folder) {
-        if (!file.path.startsWith(`${folder}/`)) continue;
-      } else if (file.path.includes("/")) {
-        continue;
-      }
-      const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
-      const date = toLogDateString(fm?.["log-date"]);
-      const subject = toLogSubjectString(fm?.["log-subject"]);
-      if (date == null || subject == null) continue;
-      subjects.add(subject);
-    }
-    if (hostTitle) {
-      subjects.add(hostTitle);
-    }
-    return [...subjects].sort((a, b) => a.localeCompare(b));
-  }
   findNoteByTitle(title, hostFile) {
     if (hostFile && hostFile.basename === title) return hostFile;
     const matches = this.app.vault.getMarkdownFiles().filter((f) => f.basename === title && !f.basename.startsWith("LOG-"));
@@ -405,7 +380,7 @@ var DEFAULT_SETTINGS = {
 };
 
 // ui/render-block.ts
-var import_obsidian3 = require("obsidian");
+var import_obsidian2 = require("obsidian");
 
 // src/format-subject.ts
 var SUBJECT_WIDTH = 12;
@@ -430,29 +405,9 @@ function groupEntriesByDate(entries) {
   return groups;
 }
 
-// ui/subject-suggest.ts
-var import_obsidian2 = require("obsidian");
-var SubjectSuggestModal = class extends import_obsidian2.FuzzySuggestModal {
-  constructor(app, subjects, onPick) {
-    super(app);
-    this.subjects = subjects;
-    this.onPick = onPick;
-    this.setPlaceholder("\u8A18\u9332\u3059\u308B\u5BFE\u8C61\u3092\u9078\u3076");
-  }
-  getItems() {
-    return this.subjects;
-  }
-  getItemText(item) {
-    return item;
-  }
-  onChooseItem(item) {
-    this.onPick(item);
-  }
-};
-
 // ui/render-block.ts
 async function renderActionLogBlock(args) {
-  const { el, config, hostPath, hostTitle, hostFile, today, service, app } = args;
+  const { el, config, hostPath, hostTitle, hostFile, today, service } = args;
   const listFilter = resolveEffectiveProject(config, hostTitle);
   const baseDate = resolveBaseDate(hostPath, hostTitle, today);
   const block = el.createDiv({ cls: "action-log-block" });
@@ -462,7 +417,7 @@ async function renderActionLogBlock(args) {
     cls: "action-log-record",
     attr: { "aria-label": "\u8A18\u9332", title: "\u8A18\u9332" }
   });
-  (0, import_obsidian3.setIcon)(button, "play");
+  (0, import_obsidian2.setIcon)(button, "play");
   const entries = await service.listEntries(config, hostPath, hostTitle);
   if (entries.length === 0) {
     block.createDiv({
@@ -498,71 +453,25 @@ async function renderActionLogBlock(args) {
       baseDate,
       hostFile,
       service,
-      app,
       el,
       args
     });
   });
 }
 async function onRecordClick(opts) {
-  const {
-    listFilter,
-    hostTitle,
-    baseDate,
-    hostFile,
-    service,
-    app,
-    el,
-    args
-  } = opts;
+  const { listFilter, hostTitle, baseDate, hostFile, service, el, args } = opts;
   try {
-    if (listFilter !== "all") {
-      const subject = listFilter;
-      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-      await recordAndRefresh({
-        service,
-        subject,
-        kind,
-        baseDate,
-        hostFile,
-        el,
-        args
-      });
-      return;
-    }
-    const subjects = service.listKnownSubjects(hostTitle);
-    if (subjects.length === 1) {
-      const subject = subjects[0];
-      const kind = isDaySubject(subject, baseDate) ? "day" : "project";
-      await recordAndRefresh({
-        service,
-        subject,
-        kind,
-        baseDate,
-        hostFile,
-        el,
-        args
-      });
-      return;
-    }
-    new SubjectSuggestModal(app, subjects, (picked) => {
-      void (async () => {
-        try {
-          const kind = isDaySubject(picked, baseDate) ? "day" : "project";
-          await recordAndRefresh({
-            service,
-            subject: picked,
-            kind,
-            baseDate,
-            hostFile,
-            el,
-            args
-          });
-        } catch (e) {
-          notifyRecordError(e);
-        }
-      })();
-    }).open();
+    const subject = listFilter === "all" ? hostTitle : listFilter;
+    const kind = isDaySubject(subject, baseDate) ? "day" : "project";
+    await recordAndRefresh({
+      service,
+      subject,
+      kind,
+      baseDate,
+      hostFile,
+      el,
+      args
+    });
   } catch (e) {
     notifyRecordError(e);
   }
@@ -580,14 +489,14 @@ async function recordAndRefresh(opts) {
 }
 function notifyRecordError(e) {
   console.error(e);
-  new import_obsidian3.Notice(
+  new import_obsidian2.Notice(
     `Action Log: \u8A18\u9332\u306B\u5931\u6557\u3057\u307E\u3057\u305F\uFF08${e instanceof Error ? e.message : String(e)}\uFF09`
   );
 }
 
 // ui/settings-tab.ts
-var import_obsidian4 = require("obsidian");
-var ActionLogSettingTab = class extends import_obsidian4.PluginSettingTab {
+var import_obsidian3 = require("obsidian");
+var ActionLogSettingTab = class extends import_obsidian3.PluginSettingTab {
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -596,7 +505,7 @@ var ActionLogSettingTab = class extends import_obsidian4.PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("h2", { text: "Action Log" });
-    new import_obsidian4.Setting(containerEl).setName("\u30ED\u30B0\u30D5\u30A9\u30EB\u30C0").setDesc(
+    new import_obsidian3.Setting(containerEl).setName("\u30ED\u30B0\u30D5\u30A9\u30EB\u30C0").setDesc(
       "\u30ED\u30B0\u30CE\u30FC\u30C8\u3092\u7F6E\u304F Vault \u5185\u30D5\u30A9\u30EB\u30C0\uFF08\u76F8\u5BFE\u30D1\u30B9\uFF09\u3002\u7A7A\u306B\u3059\u308B\u3068 Vault \u76F4\u4E0B\u3002"
     ).addText(
       (text) => text.setPlaceholder("\uFF08Vault \u76F4\u4E0B\uFF09").setValue(this.plugin.settings.logFolder).onChange(async (value) => {
@@ -608,7 +517,7 @@ var ActionLogSettingTab = class extends import_obsidian4.PluginSettingTab {
 };
 
 // main.ts
-var ActionLogPlugin = class extends import_obsidian5.Plugin {
+var ActionLogPlugin = class extends import_obsidian4.Plugin {
   constructor() {
     super(...arguments);
     this.settings = { ...DEFAULT_SETTINGS };
@@ -627,13 +536,13 @@ var ActionLogPlugin = class extends import_obsidian5.Plugin {
       async (source, el, ctx) => {
         const config = parseActionLogConfig(source);
         const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
-        const hostTitle = file instanceof import_obsidian5.TFile ? file.basename : ctx.sourcePath.split("/").pop()?.replace(/\.md$/, "") ?? "";
+        const hostTitle = file instanceof import_obsidian4.TFile ? file.basename : ctx.sourcePath.split("/").pop()?.replace(/\.md$/, "") ?? "";
         await renderActionLogBlock({
           el,
           config,
           hostPath: ctx.sourcePath,
           hostTitle,
-          hostFile: file instanceof import_obsidian5.TFile ? file : null,
+          hostFile: file instanceof import_obsidian4.TFile ? file : null,
           today: localYmd(),
           service: this.service,
           app: this.app
