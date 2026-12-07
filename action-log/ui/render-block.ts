@@ -1,4 +1,6 @@
 import { Notice, setIcon, type App, type TFile } from "obsidian";
+import { formatSubjectDisplay } from "../src/format-subject";
+import { groupEntriesByDate } from "../src/group-entries";
 import type { LogService } from "../src/log-service";
 import {
   isDaySubject,
@@ -45,17 +47,25 @@ export async function renderActionLogBlock(
       text: "まだログがありません",
     });
   } else {
-    const list = block.createEl("ul", { cls: "action-log-list" });
-    for (const entry of entries) {
-      const row = list.createEl("li", { cls: "action-log-row" });
-      row.createSpan({ cls: "action-log-time", text: entry.time });
-      if (listFilter === "all") {
-        row.createSpan({ cls: "action-log-subject", text: entry.subject });
+    const groups = groupEntriesByDate(entries);
+    for (const group of groups) {
+      const day = block.createDiv({ cls: "action-log-day" });
+      day.createDiv({ cls: "action-log-date", text: group.date });
+      const list = day.createEl("ul", { cls: "action-log-list" });
+      for (const entry of group.entries) {
+        const row = list.createEl("li", { cls: "action-log-row" });
+        row.createSpan({ cls: "action-log-time", text: entry.time });
+        if (listFilter === "all") {
+          row.createSpan({
+            cls: "action-log-subject",
+            text: formatSubjectDisplay(entry.subject),
+          });
+        }
+        row.createSpan({ cls: "action-log-preview", text: entry.preview });
+        row.addEventListener("click", () => {
+          void service.openAtHeading(entry.filePath, entry.headingLine);
+        });
       }
-      row.createSpan({ cls: "action-log-preview", text: entry.preview });
-      row.addEventListener("click", () => {
-        void service.openAtHeading(entry.filePath, entry.headingLine);
-      });
     }
   }
 
