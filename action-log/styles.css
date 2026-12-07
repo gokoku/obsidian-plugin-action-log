@@ -90,8 +90,16 @@ button.action-log-record svg path {
   white-space: pre;
   font-family: var(--font-monospace);
   font-variant-numeric: tabular-nums;
-  color: rgba(var(--color-orange-rgb), 0.6);
   overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    #10b981,
+    #06b6d4,
+    #3b82f6
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .action-log-preview {
