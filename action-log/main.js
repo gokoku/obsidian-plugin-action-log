@@ -407,6 +407,29 @@ var DEFAULT_SETTINGS = {
 // ui/render-block.ts
 var import_obsidian3 = require("obsidian");
 
+// src/format-subject.ts
+var SUBJECT_WIDTH = 12;
+function formatSubjectDisplay(subject) {
+  if (subject.length > SUBJECT_WIDTH) {
+    return subject.slice(0, SUBJECT_WIDTH - 1) + "\u2026";
+  }
+  return subject.padEnd(SUBJECT_WIDTH, " ");
+}
+
+// src/group-entries.ts
+function groupEntriesByDate(entries) {
+  const groups = [];
+  for (const entry of entries) {
+    const last = groups[groups.length - 1];
+    if (last && last.date === entry.date) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ date: entry.date, entries: [entry] });
+    }
+  }
+  return groups;
+}
+
 // ui/subject-suggest.ts
 var import_obsidian2 = require("obsidian");
 var SubjectSuggestModal = class extends import_obsidian2.FuzzySuggestModal {
@@ -447,17 +470,25 @@ async function renderActionLogBlock(args) {
       text: "\u307E\u3060\u30ED\u30B0\u304C\u3042\u308A\u307E\u305B\u3093"
     });
   } else {
-    const list = block.createEl("ul", { cls: "action-log-list" });
-    for (const entry of entries) {
-      const row = list.createEl("li", { cls: "action-log-row" });
-      row.createSpan({ cls: "action-log-time", text: entry.time });
-      if (listFilter === "all") {
-        row.createSpan({ cls: "action-log-subject", text: entry.subject });
+    const groups = groupEntriesByDate(entries);
+    for (const group of groups) {
+      const day = block.createDiv({ cls: "action-log-day" });
+      day.createDiv({ cls: "action-log-date", text: group.date });
+      const list = day.createEl("ul", { cls: "action-log-list" });
+      for (const entry of group.entries) {
+        const row = list.createEl("li", { cls: "action-log-row" });
+        row.createSpan({ cls: "action-log-time", text: entry.time });
+        if (listFilter === "all") {
+          row.createSpan({
+            cls: "action-log-subject",
+            text: formatSubjectDisplay(entry.subject)
+          });
+        }
+        row.createSpan({ cls: "action-log-preview", text: entry.preview });
+        row.addEventListener("click", () => {
+          void service.openAtHeading(entry.filePath, entry.headingLine);
+        });
       }
-      row.createSpan({ cls: "action-log-preview", text: entry.preview });
-      row.addEventListener("click", () => {
-        void service.openAtHeading(entry.filePath, entry.headingLine);
-      });
     }
   }
   button.addEventListener("click", () => {

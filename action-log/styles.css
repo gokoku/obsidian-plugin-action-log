@@ -46,6 +46,17 @@ button.action-log-record svg path {
   stroke: none;
 }
 
+.action-log-day + .action-log-day {
+  margin-top: 0.6em;
+}
+
+.action-log-date {
+  font-size: 0.85em;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.15em;
+}
+
 .action-log-list {
   list-style: none;
   padding: 0;
@@ -74,7 +85,13 @@ button.action-log-record svg path {
 
 .action-log-subject {
   flex: 0 0 auto;
+  width: 12ch;
+  box-sizing: content-box;
+  white-space: pre;
+  font-family: var(--font-monospace);
+  font-variant-numeric: tabular-nums;
   color: rgba(var(--color-orange-rgb), 0.6);
+  overflow: hidden;
 }
 
 .action-log-preview {

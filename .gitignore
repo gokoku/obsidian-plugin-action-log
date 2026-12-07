@@ -4,3 +4,5 @@ action-log/node_modules/
 .obsidian/workspace-mobile.json
 .obsidian/plugins/calendar/data.json
 memos/
+
+.worktrees/
