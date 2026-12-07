@@ -5,3 +5,5 @@ action-log/node_modules/
 .obsidian/plugins/action-log
 .obsidian/plugins/calendar/data.json
 memos/
+
+.worktrees/
