@@ -93,7 +93,6 @@ button.action-log-record svg path {
   overflow: hidden;
   background: linear-gradient(
     90deg,
-    #10b981,
     #06b6d4,
     #3b82f6
   );
@@ -107,8 +106,16 @@ button.action-log-record svg path {
   min-width: 0;
   font-size: 0.9em;
   font-weight: normal;
-  /*color: var(--text-muted);*/
-  color: rgba(var(--color-orange-rgb), 0.9);
+  background: linear-gradient(
+    90deg,
+    #facc15,
+    #06b6d4,
+    #3b82f6
+
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
